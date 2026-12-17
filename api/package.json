@@ -1,0 +1,23 @@
+{
+  "name": "monitoring-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express.js API with Prometheus monitoring and Grafana observability",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "keywords": [
+    "devops",
+    "monitoring",
+    "prometheus",
+    "grafana",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@prometheus-io/client": "^0.16.1",
+    "express": "^5.3.0"
+  }
+}

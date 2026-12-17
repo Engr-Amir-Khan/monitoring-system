@@ -1,0 +1,116 @@
+
+services:
+
+  # =====================================
+  # EXPRESS API
+  # =====================================
+
+  express-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+
+    ports:
+      - "4000:4000"
+
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+
+    restart: unless-stopped
+    init: true
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+
+  # =====================================
+  # PROMETHEUS
+  # =====================================
+
+  prometheus:
+    image: prom/prometheus:latest
+
+    ports:
+      - "9092:9090"
+
+    volumes:
+      - ./prometheus/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+
+    depends_on:
+      express-api:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  # =====================================
+  # GRAFANA
+  # =====================================
+
+  grafana:
+    image: grafana/grafana:latest
+
+    ports:
+      - "3002:3000"
+
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+    depends_on:
+      - prometheus
+
+    restart: unless-stopped
+
+
+
+  # =====================================
+  # NODE EXPORTER
+  # =====================================
+
+  node-exporter:
+    image: prom/node-exporter:latest
+
+    ports:
+      - "127.0.0.1:9101:9100"
+
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+
+    restart: unless-stopped
+
+
+
+
+
+# =====================================
+# PERSISTENT VOLUMES
+# =====================================
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
